@@ -1,0 +1,109 @@
+[gd_scene load_steps=6 format=3 uid="uid://busq1lo8or3bl"]
+
+[ext_resource type="Script" uid="uid://dd74f2xa7xwla" path="res://scripts/Car.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(1.5, 0.5, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(1.5, 0.5, 3)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
+top_radius = 0.4
+bottom_radius = 0.4
+height = 0.3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wheel"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
+
+[node name="Car" type="VehicleBody3D"]
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -0.2, 0)
+contact_monitor = true
+max_contacts_reported = 2
+script = ExtResource("1_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_body")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_body")
+
+[node name="WheelFrontLeft" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.2, -1)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.4
+wheel_radius = 0.4
+wheel_rest_length = 0.3
+wheel_friction_slip = 3.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="WheelFrontLeft"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
+
+[node name="WheelFrontRight" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, -0.2, -1)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.4
+wheel_radius = 0.4
+wheel_rest_length = 0.3
+wheel_friction_slip = 3.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="WheelFrontRight"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
+
+[node name="WheelRearLeft" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.2, 1)
+use_as_traction = true
+wheel_roll_influence = 0.4
+wheel_radius = 0.4
+wheel_rest_length = 0.3
+wheel_friction_slip = 3.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="WheelRearLeft"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
+
+[node name="WheelRearRight" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, -0.2, 1)
+use_as_traction = true
+wheel_roll_influence = 0.4
+wheel_radius = 0.4
+wheel_rest_length = 0.3
+wheel_friction_slip = 3.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="WheelRearRight"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
+
+[node name="Sensors" type="Node3D" parent="."]
+
+[node name="S1_Left" type="RayCast3D" parent="Sensors"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, -0.8, 0.5, 0)
+target_position = Vector3(0, 0, -20)
+
+[node name="S2_FrontLeft" type="RayCast3D" parent="Sensors"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -0.6, 0.5, -1)
+target_position = Vector3(0, 0, -20)
+
+[node name="S3_Front" type="RayCast3D" parent="Sensors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -1.5)
+target_position = Vector3(0, 0, -20)
+debug_shape_custom_color = Color(1, 0, 0, 1)
+
+[node name="S4_FrontRight" type="RayCast3D" parent="Sensors"]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 0.6, 0.5, -1)
+target_position = Vector3(0, 0, -20)
+
+[node name="S5_Right" type="RayCast3D" parent="Sensors"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 0.8, 0.5, 0)
+target_position = Vector3(0, 0, -20)
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]

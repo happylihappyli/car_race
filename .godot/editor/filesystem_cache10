@@ -1,0 +1,10 @@
+ea4bc82a6ad023ab7ee23ee620429895
+::res://::1768114914
+::res://scenes/::1768113616
+Car.tscn::PackedScene::3125944661377394734::1768114916::0::1::::<><><>0<>0<><>::uid://dd74f2xa7xwla::::res://scripts/Car.gd
+Main.tscn::PackedScene::3202999688380609394::1768114916::0::1::::<><><>0<>0<><>::uid://iewrvabpigl1::::res://scripts/Main.gd
+Track.tscn::PackedScene::8863338150553336255::1768114916::0::1::::<><><>0<>0<><>::
+::res://scripts/::1768114893
+Car.gd::GDScript/GDScript::7437659845587713094::1768113496::0::1::::Car<>VehicleBody3D<><>0<>0<><>::
+Main.gd::GDScript/GDScript::571135495513898872::1768113598::0::1::::<>Node3D<><>0<>0<><>::
+NeuralNetwork.gd::GDScript/GDScript::374345825384396572::1768113460::0::1::::NeuralNetwork<>Resource<><>0<>0<><>::

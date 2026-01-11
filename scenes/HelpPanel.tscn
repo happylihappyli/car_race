@@ -1,0 +1,33 @@
+[gd_scene load_steps=2 format=3 uid="uid://bh5i4xdprdsn3"]
+
+[ext_resource type="Script" uid="uid://cb80d5vujqdvu" path="res://scripts/DraggablePanel.gd" id="1_drag"]
+
+[node name="HelpPanel" type="Panel"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 340.0
+offset_right = -20.0
+offset_bottom = 548.0
+grow_horizontal = 0
+script = ExtResource("1_drag")
+
+[node name="RichTextLabel" type="RichTextLabel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Sensors Info:
+S1: Left Wall (90°)
+S2: Front-Left (45°)
+S3: Front (0°)
+S4: Front-Right (-45°)
+S5: Right Wall (-90°)
+Values: 0 (Far) -> 1 (Close)"

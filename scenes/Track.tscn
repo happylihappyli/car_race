@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3 uid="uid://blryh601dlwfk"]
+
+[ext_resource type="Script" uid="uid://bguj3wxcwkne3" path="res://scripts/TrackGenerator.gd" id="1_generator"]
+
+[sub_resource type="StandardMaterial3D" id="mat_ground"]
+albedo_color = Color(0.3, 0.3, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="mesh_ground"]
+material = SubResource("mat_ground")
+size = Vector3(150, 1, 150)
+
+[sub_resource type="BoxShape3D" id="shape_ground"]
+size = Vector3(150, 1, 150)
+
+[node name="Track" type="Node3D"]
+script = ExtResource("1_generator")
+track_width = 15.0
+
+[node name="Ground" type="StaticBody3D" parent="." groups=["ground"]]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+mesh = SubResource("mesh_ground")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("shape_ground")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707107, -0.5, 0.5, 0, 0.707107, 0.707107, -0.707107, -0.5, 0.5, 0, 10, 0)
+shadow_enabled = true

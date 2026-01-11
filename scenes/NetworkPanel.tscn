@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3 uid="uid://e8pbpi211qf1"]
+
+[ext_resource type="Script" uid="uid://cb80d5vujqdvu" path="res://scripts/DraggablePanel.gd" id="1_drag"]
+[ext_resource type="Script" uid="uid://uux4rg71opbg" path="res://scripts/NetworkVisualizer.gd" id="2_visualizer"]
+
+[node name="NetworkPanel" type="Panel"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 320.0
+grow_horizontal = 0
+script = ExtResource("1_drag")
+
+[node name="NetworkVisualizer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_visualizer")

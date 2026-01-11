@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3 uid="uid://blvs64cb5tlug"]
+
+[ext_resource type="Script" uid="uid://iewrvabpigl1" path="res://scripts/Main.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://netpanel001" path="res://scenes/NetworkPanel.tscn" id="2_netpanel"]
+[ext_resource type="PackedScene" uid="uid://sensorpanel001" path="res://scenes/SensorPanel.tscn" id="3_sensorpanel"]
+[ext_resource type="PackedScene" uid="uid://helppanel001" path="res://scenes/HelpPanel.tscn" id="4_helppanel"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 10, 10)
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.433, 0.25, 0, 0.5, 0.866, -0.5, -0.75, 0.433, 0, 10, 0)
+shadow_enabled = true
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="Label" type="Label" parent="CanvasLayer"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 200.0
+offset_bottom = 100.0
+text = "Generation: 1
+Alive: 0
+Time: 0.0"
+
+[node name="NetworkPanel" parent="CanvasLayer" instance=ExtResource("2_netpanel")]
+
+[node name="SensorPanel" parent="CanvasLayer" instance=ExtResource("3_sensorpanel")]
+
+[node name="HelpPanel" parent="CanvasLayer" instance=ExtResource("4_helppanel")]

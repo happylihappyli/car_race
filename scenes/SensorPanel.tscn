@@ -1,0 +1,61 @@
+[gd_scene load_steps=2 format=3 uid="uid://ffimt4qe7vmn"]
+
+[ext_resource type="Script" uid="uid://cb80d5vujqdvu" path="res://scripts/DraggablePanel.gd" id="1_drag"]
+
+[node name="SensorPanel" type="Panel"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 19.0
+offset_top = -305.0
+offset_right = 319.0
+offset_bottom = -31.0
+grow_vertical = 0
+script = ExtResource("1_drag")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LabelSpeed" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+text = "Speed: 0.0"
+
+[node name="SpeedBar" type="ProgressBar" parent="VBoxContainer"]
+layout_mode = 2
+max_value = 1.0
+
+[node name="HSeparator" type="HSeparator" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="LabelSensors" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+text = "Sensors (L -> R)"
+
+[node name="Sensor1" type="ProgressBar" parent="VBoxContainer"]
+layout_mode = 2
+max_value = 1.0
+
+[node name="Sensor2" type="ProgressBar" parent="VBoxContainer"]
+layout_mode = 2
+max_value = 1.0
+
+[node name="Sensor3" type="ProgressBar" parent="VBoxContainer"]
+layout_mode = 2
+max_value = 1.0
+
+[node name="Sensor4" type="ProgressBar" parent="VBoxContainer"]
+layout_mode = 2
+max_value = 1.0
+
+[node name="Sensor5" type="ProgressBar" parent="VBoxContainer"]
+layout_mode = 2
+max_value = 1.0
