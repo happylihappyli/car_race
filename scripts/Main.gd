@@ -21,8 +21,12 @@ var current_car_time: float = 0.0
 var last_angle: float = 0.0
 var total_angle: float = 0.0
 
+# 赛道实例
+var track_instance = null
+
 @onready var label_info = $CanvasLayer/Label
 @onready var camera = $Camera3D
+@onready var menu_panel = $CanvasLayer/MenuPanel
 
 # 可视化 UI 引用
 @onready var network_viz = $CanvasLayer/NetworkPanel/NetworkVisualizer
@@ -40,15 +44,20 @@ var total_angle: float = 0.0
 var track_radius = 40.0
 var spawn_point = Vector3(40, 1, 0)
 
+# 状态控制
+var is_training_started = false
+var free_cam_angle_x = -45.0
+var free_cam_angle_y = 0.0
+var free_cam_dist = 60.0
+
 func _ready():
 	# 实例化赛道
-	var track = TrackScene.instantiate()
-	add_child(track)
+	track_instance = TrackScene.instantiate()
+	add_child(track_instance)
 	
-	# 获取赛道半径
-	if track.get("radius"):
-		track_radius = track.radius
-		# 出生点设在右侧 (X+), 高度 1
+	# 获取赛道半径 (初始值)
+	if track_instance.get("radius"):
+		track_radius = track_instance.radius
 		spawn_point = Vector3(track_radius, 1, 0)
 	
 	# 初始化随机网络
@@ -58,79 +67,48 @@ func _ready():
 		networks.append(nn)
 		fitness_results.append(0.0)
 	
-	# 尝试加载上次保存的最好网络
-	load_last_best_network()
+	# 连接菜单信号
+	if menu_panel:
+		menu_panel.start_requested.connect(_on_start_requested)
+		menu_panel.track_selected.connect(_on_track_selected_preview)
+		# 确保菜单可见
+		menu_panel.show()
 		
-	start_generation()
+	# 初始化相机位置 (自由视角)
+	_update_free_camera()
 
-func start_generation():
-	current_car_index = 0
-	# 重置分数
-	for i in range(POPULATION_SIZE):
-		fitness_results[i] = 0.0
-		
-	spawn_next_car()
-
-func spawn_next_car():
-	# 如果所有车都跑完了，进化
-	if current_car_index >= POPULATION_SIZE:
-		evolve()
-		return
-		
-	# 清理旧车
-	if is_instance_valid(current_car):
-		current_car.queue_free()
-		
-	# 实例化新车
-	current_car = CarScene.instantiate()
-	current_car.network = networks[current_car_index]
-	current_car.position = spawn_point
-	
-	# 初始朝向：顺时针方向 (在 X+ 处，切线是 Z+)
-	current_car.look_at(spawn_point + Vector3(0, 0, 10), Vector3.UP)
-	
-	add_child(current_car)
-	
-	# 重置状态
-	current_car_time = 0.0
-	total_angle = 0.0
-	last_angle = atan2(current_car.position.z, current_car.position.x)
+func _on_track_selected_preview(track_type_id: int):
+	# 预览模式下更新赛道
+	if track_instance and track_instance.has_method("generate_track"):
+		track_instance.track_type = track_type_id
+		track_instance.generate_track()
 
 func _process(delta):
+	if not is_training_started:
+		_process_free_camera(delta)
+		return
+		
 	if not is_instance_valid(current_car):
+		return
 		return
 		
 	current_car_time += delta
 	
-	# --- 适应度计算 (绕圈进度) ---
-	var current_pos = current_car.position
-	var current_angle = atan2(current_pos.z, current_pos.x)
-	var diff = current_angle - last_angle
-	
-	# 处理 -PI 到 PI 的跳变
-	if diff < -PI: diff += TAU
-	if diff > PI: diff -= TAU
-	
-	# 顺时针跑，diff 应该是正数 (Z 从 0 变大)
-	total_angle += diff
-	last_angle = current_angle
-	
-	# 分数 = 跑过的弧度 * 半径
-	var current_fitness = total_angle * track_radius
-	
-	# 如果倒车太多，分数为负
+	# --- 适应度计算 (从车本身获取) ---
+	var current_fitness = current_car.fitness
 	
 	# --- 更新可视化 UI ---
 	_update_visualization()
 	
 	# --- UI 更新 ---
 	if label_info:
-		label_info.text = "Gen: %d\nCar: %d / %d\nTime: %.1f s\nFitness: %.1f" % [
+		label_info.text = "Gen: %d\nCar: %d / %d\nTime: %.1f s\nFitness: %.1f\nLaps: %d" % [
 			generation, 
 			current_car_index + 1, 
 			POPULATION_SIZE, 
 			current_car_time, 
-			current_fitness
+			current_fitness,
+			current_car.laps_completed
 		]
 	
 	# --- 相机跟随 ---
@@ -178,7 +156,9 @@ func evolve():
 	print("Gen %d Best Fitness: %.2f" % [generation, stats[0].fitness])
 	
 	# 保存最好的网络
-	save_best_network(stats[0].network, generation)
+	_save_network_weights(stats[0].network, "res://best_network_gen_%d.json" % generation)
+	_save_network_weights(stats[0].network, "res://best_network_latest.json")
+
 	
 	# 2. 生成下一代网络
 	var new_networks: Array[NeuralNetwork] = []
@@ -259,64 +239,17 @@ func _update_visualization():
 		if label_speed:
 			label_speed.text = "Speed: %.2f" % (speed_val * 20.0) # 还原归一化前的速度
 
-func save_best_network(network: NeuralNetwork, gen: int):
-	var dir = DirAccess.open("res://")
-	if not dir.dir_exists("saves"):
-		dir.make_dir("saves")
+func _save_network_weights(network: NeuralNetwork, file_path: String):
+	var data = {
+		"layer_sizes": network.layer_sizes,
+		"weights": network.weights,
+		"biases": network.biases
+	}
 	
-	# 文件名：best_gen_001.tres
-	var filename = "res://saves/best_gen_%03d.tres" % gen
-	
-	# 保存资源
-	var error = ResourceSaver.save(network, filename)
-	if error == OK:
-		print("Saved best network to: " + filename)
+	var json_string = JSON.stringify(data, "\t")
+	var file = FileAccess.open(file_path, FileAccess.WRITE)
+	if file:
+		file.store_string(json_string)
+		print("Saved network to " + file_path)
 	else:
-		push_error("Error saving network: " + str(error))
-
-func load_last_best_network():
-	var dir = DirAccess.open("res://saves")
-	if not dir:
-		return # 目录不存在
-		
-	dir.list_dir_begin()
-	var file_name = dir.get_next()
-	var best_file = ""
-	var max_gen = 0
-	
-	while file_name != "":
-		if not dir.current_is_dir() and file_name.ends_with(".tres") and file_name.begins_with("best_gen_"):
-			# 解析代数
-			var parts = file_name.trim_suffix(".tres").split("_")
-			if parts.size() > 0:
-				var gen_str = parts[parts.size() - 1]
-				if gen_str.is_valid_int():
-					var gen = gen_str.to_int()
-					if gen > max_gen:
-						max_gen = gen
-						best_file = file_name
-		file_name = dir.get_next()
-		
-	if best_file != "":
-		var full_path = "res://saves/" + best_file
-		var saved_net = ResourceLoader.load(full_path)
-		if saved_net and saved_net is NeuralNetwork:
-			# 检查加载的网络结构是否匹配当前配置
-			# 如果不匹配，我们可以选择重置，或者报错
-			# 这里简单地只检查层数是否一致，如果不一致则不加载
-			if saved_net.layer_sizes != DEFAULT_LAYER_CONFIG:
-				print("Saved network structure %s does not match config %s. Starting fresh." % [saved_net.layer_sizes, DEFAULT_LAYER_CONFIG])
-				return
-				
-			print("Loaded best network from: " + full_path)
-			generation = max_gen + 1
-			
-			# 应用到种群
-			# 策略：第一个完全复制，其他的基于此变异
-			networks[0] = saved_net.copy()
-			
-			for i in range(1, POPULATION_SIZE):
-				var child = saved_net.copy()
-				# 稍微变异一下，保持多样性，避免全部一样
-				child.mutate(MUTATION_RATE)
-				networks[i] = child
+		push_error("Failed to save network to " + file_path)

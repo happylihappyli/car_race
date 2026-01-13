@@ -29,12 +29,46 @@ var current_outputs: Array = []
 
 # 传感器节点路径
 @onready var sensors = $Sensors
+@onready var checkpoint_detector = $CheckpointDetector
+
+# 检查点逻辑
+var next_checkpoint_id: int = 0
+var laps_completed: int = 0
+var checkpoint_score: float = 0.0
 
 func _ready():
 	start_position = global_position
 	# 启用接触监视，以便检测碰撞
 	contact_monitor = true
 	max_contacts_reported = 1
+	
+	# 连接检查点信号
+	if checkpoint_detector:
+		checkpoint_detector.area_entered.connect(_on_checkpoint_entered)
+
+func _on_checkpoint_entered(area: Area3D):
+	if not is_alive: return
+	
+	if area.is_in_group("checkpoint"):
+		var idx = area.get_meta("index")
+		
+		# 正常通过下一个检查点
+		if idx == next_checkpoint_id:
+			next_checkpoint_id += 1
+			checkpoint_score += 10.0
+			# 奖励时间
+			idle_time = 0.0
+			
+		# 完成一圈 (从最后一个回到0)
+		# 假设我们不知道最大检查点数，但如果 idx 是 0 且我们已经跑了很多个，就算一圈
+		elif idx == 0 and next_checkpoint_id > 10:
+			laps_completed += 1
+			next_checkpoint_id = 1
+			checkpoint_score += 50.0 # 圈数奖励
+			
+		# 稍微宽容一点：如果跳过了一个检查点 (比如 0 -> 2)，可能算作弊或者漏检
+		# 这里为了简单，只允许按顺序通过
+
 
 func _physics_process(delta):
 	if not is_alive:
@@ -82,10 +116,10 @@ func _physics_process(delta):
 		avg_center_deviation = ((avg_center_deviation * (speed_samples-1)) + deviation) / speed_samples
 		
 	# 更新适应度
-	# 核心奖励：行驶距离
+	# 核心奖励：检查点分数 + 行驶距离
 	# 辅助奖励：平均速度
-	# 惩罚：偏离中心 (如果不惩罚，车子会倾向于贴墙跑内圈)
-	fitness = total_distance * 1.5 + avg_speed * 2.0 - avg_center_deviation * 10.0
+	# 惩罚：偏离中心
+	fitness = checkpoint_score * 5.0 + total_distance * 0.5 + avg_speed * 1.0 - avg_center_deviation * 5.0
 	
 	# 如果倒车，大幅扣分
 	if current_speed > 0.1 and transform.basis.z.dot(linear_velocity.normalized()) < 0:

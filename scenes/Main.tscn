@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://blvs64cb5tlug"]
+[gd_scene load_steps=6 format=3 uid="uid://blvs64cb5tlug"]
 
 [ext_resource type="Script" uid="uid://iewrvabpigl1" path="res://scripts/Main.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://netpanel001" path="res://scenes/NetworkPanel.tscn" id="2_netpanel"]
 [ext_resource type="PackedScene" uid="uid://sensorpanel001" path="res://scenes/SensorPanel.tscn" id="3_sensorpanel"]
 [ext_resource type="PackedScene" uid="uid://helppanel001" path="res://scenes/HelpPanel.tscn" id="4_helppanel"]
+[ext_resource type="PackedScene" uid="uid://menupanel001" path="res://scenes/MenuPanel.tscn" id="5_menupanel"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_script")
@@ -32,3 +33,5 @@ Time: 0.0"
 [node name="SensorPanel" parent="CanvasLayer" instance=ExtResource("3_sensorpanel")]
 
 [node name="HelpPanel" parent="CanvasLayer" instance=ExtResource("4_helppanel")]
+
+[node name="MenuPanel" parent="CanvasLayer" instance=ExtResource("5_menupanel")]
