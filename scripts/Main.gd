@@ -82,6 +82,158 @@ func _on_track_selected_preview(track_type_id: int):
 	if track_instance and track_instance.has_method("generate_track"):
 		track_instance.track_type = track_type_id
 		track_instance.generate_track()
+		
+		# 更新出生点作为相机焦点
+		if track_instance.get("radius"):
+			track_radius = track_instance.radius
+			spawn_point = Vector3(track_radius, 1, 0)
+			_update_free_camera()
+
+func _on_start_requested(track_type_id: int, network_file: String):
+	print("Starting training with track type: ", track_type_id)
+	
+	# Load network if selected
+	if network_file != "":
+		_load_network(network_file)
+	
+	# 更新赛道类型
+	if track_instance and track_instance.has_method("generate_track"):
+		track_instance.track_type = track_type_id
+		track_instance.generate_track()
+		
+		# 确保出生点正确
+		if track_instance.get("radius"):
+			track_radius = track_instance.radius
+			spawn_point = Vector3(track_radius, 1, 0)
+			
+	is_training_started = true
+	start_generation()
+
+func _load_network(path: String):
+	if path.ends_with(".json"):
+		_load_network_from_json(path)
+	elif path.ends_with(".tres") or path.ends_with(".res"):
+		_load_network_resource(path)
+
+func _load_network_resource(path: String):
+	var saved_net = ResourceLoader.load(path)
+	if saved_net and saved_net is NeuralNetwork:
+		print("Loaded network from resource: " + path)
+		_apply_loaded_network(saved_net)
+
+func _load_network_from_json(path: String):
+	var file = FileAccess.open(path, FileAccess.READ)
+	if not file: return
+	
+	var json_text = file.get_as_text()
+	var json = JSON.new()
+	var error = json.parse(json_text)
+	
+	if error == OK:
+		var data = json.data
+		if data.has("layer_sizes") and data.has("weights") and data.has("biases"):
+			print("Loading network from: " + path)
+			var saved_weights = data["weights"]
+			var saved_biases = data["biases"]
+			var saved_sizes = data["layer_sizes"]
+			
+			var loaded_nn = NeuralNetwork.new()
+			loaded_nn.setup(saved_sizes)
+			loaded_nn.weights = saved_weights
+			loaded_nn.biases = saved_biases
+			
+			_apply_loaded_network(loaded_nn)
+	else:
+		push_error("JSON Parse Error: " + json.get_error_message())
+
+func _apply_loaded_network(loaded_nn: NeuralNetwork):
+	networks[0] = loaded_nn
+	for i in range(1, POPULATION_SIZE):
+		if loaded_nn.has_method("duplicate_network"):
+			networks[i] = loaded_nn.duplicate_network()
+		else:
+			var child = NeuralNetwork.new()
+			child.setup(loaded_nn.layer_sizes)
+			child.weights = loaded_nn.weights.duplicate(true)
+			child.biases = loaded_nn.biases.duplicate(true)
+			networks[i] = child
+		networks[i].mutate(MUTATION_RATE)
+
+func start_generation():
+	current_car_index = 0
+	for i in range(POPULATION_SIZE):
+		fitness_results[i] = 0.0
+	spawn_next_car()
+
+func spawn_next_car():
+	if current_car_index >= POPULATION_SIZE:
+		evolve()
+		return
+	
+	if is_instance_valid(current_car):
+		current_car.queue_free()
+	
+	current_car = CarScene.instantiate()
+	current_car.network = networks[current_car_index]
+	current_car.position = spawn_point
+	current_car.look_at(spawn_point + Vector3(0, 0, 10), Vector3.UP)
+	add_child(current_car)
+	
+	current_car_time = 0.0
+	total_angle = 0.0
+	last_angle = atan2(current_car.position.z, current_car.position.x)
+
+func _unhandled_input(event):
+	if is_training_started: return
+	
+	if event is InputEventMouseMotion:
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			free_cam_angle_x -= event.relative.y * 0.5
+			free_cam_angle_y -= event.relative.x * 0.5
+			free_cam_angle_x = clamp(free_cam_angle_x, -90, 90)
+			_update_free_camera()
+			
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			free_cam_dist = max(5.0, free_cam_dist - 2.0)
+			_update_free_camera()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			free_cam_dist = min(200.0, free_cam_dist + 2.0)
+			_update_free_camera()
+
+func _process_free_camera(delta):
+	var input_dir = Vector3.ZERO
+	if Input.is_key_pressed(KEY_W): input_dir.z -= 1
+	if Input.is_key_pressed(KEY_S): input_dir.z += 1
+	if Input.is_key_pressed(KEY_A): input_dir.x -= 1
+	if Input.is_key_pressed(KEY_D): input_dir.x += 1
+	
+	if input_dir.length() > 0:
+		var cam_basis = camera.global_transform.basis
+		var forward = -cam_basis.z
+		var right = cam_basis.x
+		forward.y = 0
+		right.y = 0
+		forward = forward.normalized()
+		right = right.normalized()
+		
+		# W moves forward (-z), S moves backward (+z)
+		# A moves left (-x), D moves right (+x)
+		# But relative to camera basis
+		var move_vec = forward * input_dir.z * -1 + right * input_dir.x
+		spawn_point += move_vec * delta * 30.0
+		_update_free_camera()
+
+func _update_free_camera():
+	var rot_x = deg_to_rad(free_cam_angle_x)
+	var rot_y = deg_to_rad(free_cam_angle_y)
+	
+	var offset = Vector3(0, 0, free_cam_dist)
+	offset = offset.rotated(Vector3.RIGHT, rot_x)
+	offset = offset.rotated(Vector3.UP, rot_y)
+	
+	camera.global_position = spawn_point + offset
+	camera.look_at(spawn_point)
 
 func _process(delta):
 	if not is_training_started:
